@@ -36,11 +36,21 @@ export default async function handler(req, res) {
   }
 
   const data = await r.json();
-  const u = data.signedURL || data.signedUrl || '';
-  if (!u) return res.status(500).json({ error: 'No signed URL returned', detail: JSON.stringify(data) });
+
+  // Supabase upload-sign returns { url, token }. Download-sign returns { signedURL }.
+  // Accept both shapes for safety.
+  const rawPath = data.url || data.signedURL || data.signedUrl || '';
+  if (!rawPath) {
+    return res.status(500).json({ error: 'No signed URL returned', detail: JSON.stringify(data) });
+  }
+
+  const uploadUrl = rawPath.startsWith('http')
+    ? rawPath
+    : `${SB_URL}/storage/v1${rawPath.startsWith('/') ? '' : '/'}${rawPath}`;
 
   return res.status(200).json({
-    uploadUrl: u.startsWith('http') ? u : `${SB_URL}/storage/v1${u}`,
-    path, bucket
+    uploadUrl,
+    path,
+    bucket
   });
-}
+                                       }
