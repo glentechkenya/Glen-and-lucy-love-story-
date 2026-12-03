@@ -25,12 +25,19 @@ export default async function handler(req, res) {
   const path = `videos/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
 
   const r = await fetch(`${SB_URL}/storage/v1/object/upload/sign/${bucket}/${path}`, {
-    method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }
+    method: 'POST',
+    headers: { ...H, 'Content-Type': 'application/json' },
+    body: JSON.stringify({})
   });
-  if (!r.ok) return res.status(500).json({ error: 'Sign failed', detail: await r.text() });
+
+  if (!r.ok) {
+    const detail = await r.text();
+    return res.status(500).json({ error: 'Sign failed', detail });
+  }
+
   const data = await r.json();
   const u = data.signedURL || data.signedUrl || '';
-  if (!u) return res.status(500).json({ error: 'No signed URL returned' });
+  if (!u) return res.status(500).json({ error: 'No signed URL returned', detail: JSON.stringify(data) });
 
   return res.status(200).json({
     uploadUrl: u.startsWith('http') ? u : `${SB_URL}/storage/v1${u}`,
